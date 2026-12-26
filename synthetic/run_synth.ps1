@@ -1,6 +1,6 @@
 ﻿# Runs the four readers on the synthetic set, one process each, pinned to one logical CPU.
 #
-#   powershell -ExecutionPolicy Bypass -File synthetic\run_synth.ps1 -DmrPrefix <unpacked dmr package> [-Reps 1] [-Only dmr,zxingcpp,...]
+#   powershell -ExecutionPolicy Bypass -File synthetic\run_synth.ps1 -UnirPrefix <unpacked unir package> [-Reps 1] [-Only unir,zxingcpp,...]
 #
 # Before: python synthetic\png_to_pgm.py   (frames\*.png -> gray\*.pgm + frames.lst)
 # Writes synthetic\results\raw\<library>.tsv (idx, rep, ok, hex(text), ms, timedOut) and
@@ -8,15 +8,15 @@
 #
 # Requirements (Windows, MSYS2 MINGW64): mingw-w64-x86_64-gcc, -pkgconf, -libdmtx;
 # Python 3 with zxing-cpp and numpy; Java 11+ and ZXing core-3.5.4.jar in tools\zxing-java.
-# dmr: the Windows x64 package from https://libscanner.com or GitHub Releases
-# (libscanner/datamatrix-reader), unpacked; -DmrPrefix points at its root (bin, include, lib).
+# unir: the Windows x64 package from https://libscanner.com or GitHub Releases
+# (libscanner/universal-reader), unpacked; -UnirPrefix points at its root (bin, include, lib).
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][string]$DmrPrefix,
+    [Parameter(Mandatory = $true)][string]$UnirPrefix,
     [int]$Reps = 1,
     [int]$Warmup = 20,
     [int]$DmtxTimeoutMs = 3000,
-    [string[]]$Only = @('dmr', 'dmr_single', 'zxingcpp', 'zxingjava', 'libdmtx'),
+    [string[]]$Only = @('unir', 'zxingcpp', 'zxingjava', 'libdmtx'),
     [string]$Python = 'python',
     [string]$Msys = 'C:\msys64\mingw64',
     [long]$Affinity = 1
@@ -33,10 +33,10 @@ if (-not (Test-Path $lst)) { throw "no $lst - run: python synthetic\png_to_pgm.p
 New-Item -ItemType Directory -Force $Raw, (Join-Path $T 'bin') | Out-Null
 $env:PATH = "$Msys\bin;" + $env:PATH
 
-$env:PKG_CONFIG_PATH = Join-Path $DmrPrefix 'lib\pkgconfig'
-$dmrFlags = (& "$Msys\bin\pkg-config.exe" --static --cflags --libs dmr) -split ' '
-& "$Msys\bin\g++.exe" -std=c++20 -O2 -o (Join-Path $T 'bin\dmr_bench.exe') (Join-Path $H 'dmr_bench.cpp') @dmrFlags -static
-if ($LASTEXITCODE) { throw 'dmr_bench build failed' }
+$env:PKG_CONFIG_PATH = Join-Path $UnirPrefix 'lib\pkgconfig'
+$unirFlags = (& "$Msys\bin\pkg-config.exe" --static --cflags --libs unir) -split ' '
+& "$Msys\bin\g++.exe" -std=c++20 -O2 -o (Join-Path $T 'bin\unir_bench.exe') (Join-Path $H 'unir_bench.cpp') @unirFlags -static
+if ($LASTEXITCODE) { throw 'unir_bench build failed' }
 & "$Msys\bin\gcc.exe" -O2 -o (Join-Path $T 'bin\dmtx_bench.exe') (Join-Path $H 'dmtx_bench.c') -ldmtx -static
 if ($LASTEXITCODE) { throw 'dmtx_bench build failed' }
 $jdir = Join-Path $T 'zxing-java'
@@ -70,8 +70,7 @@ function Run-Pinned([string]$name, [string]$exe, [string[]]$arguments) {
 }
 
 $runs = [ordered]@{
-    dmr        = @((Join-Path $T 'bin\dmr_bench.exe'), @($lst, (Join-Path $Raw 'dmr.tsv'), $Warmup, $Reps, 'independent'))
-    dmr_single = @((Join-Path $T 'bin\dmr_bench.exe'), @($lst, (Join-Path $Raw 'dmr_single.tsv'), $Warmup, $Reps, 'single'))
+    unir       = @((Join-Path $T 'bin\unir_bench.exe'), @($lst, (Join-Path $Raw 'unir.tsv'), $Warmup, $Reps, 'dm'))
     zxingcpp   = @($Python, @((Join-Path $H 'zxingcpp_bench.py'), $lst, (Join-Path $Raw 'zxingcpp.tsv'), $Warmup, $Reps))
     zxingjava  = @('java', @('-cp', "$jcore;$jdir", 'ZxingBench', $lst, (Join-Path $Raw 'zxingjava.tsv'), $Warmup, $Reps))
     libdmtx    = @((Join-Path $T 'bin\dmtx_bench.exe'), @($lst, (Join-Path $Raw 'libdmtx.tsv'), $Warmup, $Reps, $DmtxTimeoutMs))

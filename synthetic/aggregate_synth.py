@@ -15,8 +15,8 @@ from collections import OrderedDict, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, 'results')
 RAW = os.path.join(RES, 'raw')
-LIBS = [('dmr', 'dmr (ours)'), ('zxingcpp', 'zxing-cpp'), ('zxingjava', 'ZXing (Java)'),
-        ('libdmtx', 'libdmtx'), ('dmr_single', 'dmr, Settings::single()')]
+LIBS = [('unir', 'unir 1.2.27 --net on'), ('zxingcpp', 'zxing-cpp'), ('zxingjava', 'ZXing (Java)'),
+        ('libdmtx', 'libdmtx')]
 THRESH = 0.9
 
 exp = list(csv.reader(open(os.path.join(HERE, 'expected.csv'), encoding='utf-8'), delimiter=';'))[1:]

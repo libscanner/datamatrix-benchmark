@@ -19,7 +19,7 @@ os.makedirs(OUT, exist_ok=True)
 
 SURFACE, INK, INK2, MUTED, GRID, AXIS = '#fcfcfb', '#0b0b0b', '#52514e', '#898781', '#e1e0d9', '#c3c2b7'
 SERIES = [  # (имя в per_point.csv, подпись, цвет, маркер)
-    ('dmr (ours)', 'dmr', '#2a78d6', 'o'),
+    ('unir 1.2.27 --net on', 'unir', '#2a78d6', 'o'),
     ('zxing-cpp', 'zxing-cpp', '#eb6834', 's'),
     ('libdmtx', 'libdmtx', '#1baf7a', '^'),
     ('ZXing (Java)', 'ZXing (Java)', '#eda100', 'D'),
@@ -50,7 +50,7 @@ for ax, (axis, title, xlabel, rev) in zip(axes.flat, PANELS):
     for name, label, color, marker in SERIES:
         ys = [pts[(axis, name)].get(v, 0) for v in vals]
         ax.plot(xs, ys, color=color, linewidth=2, marker=marker, markersize=7,
-                markeredgecolor=SURFACE, markeredgewidth=1.5, label=label, zorder=6 if name == 'dmr (ours)' else 3)
+                markeredgecolor=SURFACE, markeredgewidth=1.5, label=label, zorder=6 if name == 'unir 1.2.27 --net on' else 3)
     ax.set_title(title, loc='left', fontsize=13, color=INK, pad=8)
     ax.set_xticks(xs)
     ax.set_xticklabels([v.replace('.', ',') for v in vals])
